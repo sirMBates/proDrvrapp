@@ -65,12 +65,6 @@ return new class {
 
         $isAuthenticated = isset($_SESSION['user_id'], $_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
 
-        // Redirect unauthenticated requests for known protected routes.
-        if (!$isAuthenticated && $uri === '/assignments') {
-            header('Location: /signin', true, 302);
-            exit();
-        }
-
         $isRegistrationPending = !$isAuthenticated && isset($_SESSION['user_id']) && ($_SESSION['registration_pending'] ?? false) === true;
 
         // Prevent authenticated users from returning to auth/account setup pages
@@ -105,6 +99,22 @@ return new class {
         // Load only the route map belonging to the authenticated role
         if ($isAuthenticated) {
             routeSwitcher($router, $_SESSION['role'] ?? null);
+        } else {
+            // Discover protected pages without exposing role-specific controllers.
+            $discoveryRouter = new \Core\Router();
+            $discoveryRouter->setDiscoveryMode(true);
+
+            foreach (['driver', 'dispatch', 'admin'] as $role) {
+                routeSwitcher($discoveryRouter, $role);
+            }
+
+            if ($discoveryRouter->hasProtectedPage($uri, $method)) {
+                // Preserve Messenger destination before redirecting.
+                preserveMessengerLoginDestination($uri, $method);
+
+                header('Location: /signin', true, 302);
+                exit();
+            }
         }
 
         $router->route($uri, $method);

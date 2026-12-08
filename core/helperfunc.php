@@ -95,4 +95,24 @@ function routeSwitcher(\Core\Router $router, ?string $role): void {
     }
 }
 
+function preserveMessengerLoginDestination(string $uri, string $method): void {
+    if (strtoupper($method) !== 'GET' || $uri !== '/message-center') {
+        return;
+    }
+
+    $destination = '/message-center';
+
+    $conversationId = filter_var($_GET['conversation'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+    $recipientId = filter_var($_GET['recipient'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+    if ($conversationId !== false && $conversationId !== null) {
+        $destination .= '?conversation=' . (int) $conversationId;
+    } elseif ($recipientId !== false && $recipientId !== null) {
+        $destination .= '?recipient=' . (int) $recipientId;
+    }
+
+    $_SESSION['messenger_login_destination'] = $destination;
+}
+
 ?>

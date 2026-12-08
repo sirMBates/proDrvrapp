@@ -13,6 +13,18 @@ class Router {
         $this->discoveryMode = $enabled;
     }
 
+    public function hasProtectedPage(string $uri, string $method): bool {
+        $method = strtoupper($method);
+
+        foreach ($this->routes as $route) {
+            if ($route['uri'] === $uri && $route['method'] === $method && $route['protected'] && str_starts_with($route['controller'], 'app/controllers/Pages/')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function add($method, $uri, $controller, $protected = false) {
         // Discovery mode registers protected page routes only.
         // API endpoints and other unprotected routes are skipped.
@@ -86,22 +98,8 @@ class Router {
                                 $_SESSION['registration_role'],
                                 $_SESSION['pending_device_transfer']
                             );
-                            // Preserve the existing Messenger redirect logic here.
-                            if ($method === 'GET' && $route['uri'] === '/message-center') {
-                                $destination = '/message-center';
-
-                                $conversationId = filter_var($_GET['conversation'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-                                $recipientId = filter_var($_GET['recipient'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-                                if ($conversationId !== false && $conversationId !== null) {
-                                    $destination .= '?conversation=' . (int) $conversationId;
-                                } elseif ($recipientId !== false && $recipientId !== null) {
-                                    $destination .= '?recipient=' . (int) $recipientId;
-                                }
-
-                                $_SESSION['messenger_login_destination'] = $destination;
-                            }
+                            // Preserve Messenger destination before redirecting to sign-in.
+                            preserveMessengerLoginDestination($route['uri'], $method);
 
                             header("Location: /signin");
                             exit(); 
