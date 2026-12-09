@@ -4,7 +4,7 @@
 
         <a href="/" class="nav-link active" aria-current="page" title="Dashboard">
             <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
-            <span class="dispatch-nav-label">Dashboard</span>
+            <span class="dispatch-nav-label">Console</span>
         </a>
 
         <a href="#" class="nav-link" title="Drivers" aria-disabled="true" tabindex="-1">
@@ -30,6 +30,11 @@
         <a href="#" class="nav-link" title="Settings" aria-disabled="true" tabindex="-1">
             <i class="fa-solid fa-gear" aria-hidden="true"></i>
             <span class="dispatch-nav-label">Settings</span>
+        </a>
+
+        <a href="#" class="nav-link" title="Logout" aria-disabled="true" tabindex="-1">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span class="dispatch-nav-label">Sign Out</span>
         </a>
 
     </nav>

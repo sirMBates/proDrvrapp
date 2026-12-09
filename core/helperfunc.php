@@ -25,27 +25,43 @@ function view($path, $attributes = []) {
     require base_path('app/views/' . $path);
 }
 
+function hasValidUserSession(): bool {
+    $isAuthenticated = isset($_SESSION['user_id'], $_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+
+    if (!$isAuthenticated) {
+        return false;
+    }
+
+    try {
+        $sessionService = new \App\Services\UserSessionService();
+        return $sessionService->isCurrentValid((int) $_SESSION['user_id']);
+    } catch (\Throwable $exception) {
+        error_log('[SESSION VALIDATION ERROR] ' . $exception::class . ': ' . $exception->getMessage());
+
+        return false;
+    }
+}
+
+function clearAuthenticationState(): void {
+    unset(
+        $_SESSION['user_id'],
+        $_SESSION['logged_in'],
+        $_SESSION['first_name'],
+        $_SESSION['role'],
+        $_SESSION['user_name'],
+        $_SESSION['birth_date']
+    );
+}
+
 function requireLoginAjax(?string $requiredRole = null): void {
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();
     }
 
     header('Content-Type: application/json; charset=utf-8');
-    
+
     // 1. Verify the PHP session and database session registry.
-    $isAuthenticated = isset($_SESSION['user_id'], $_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
-    $isSessionValid = false;
-
-    if ($isAuthenticated) {
-        try {
-            $sessionService = new \App\Services\UserSessionService();
-            $isSessionValid = $sessionService->isCurrentValid((int) $_SESSION['user_id']);
-        } catch (\Throwable $exception) {
-            error_log('[AJAX SESSION VALIDATION ERROR] ' . $exception::class . ': ' . $exception->getMessage());
-        }
-    }
-
-    if (!$isAuthenticated || !$isSessionValid) {
+    if (!hasValidUserSession()) {
         http_response_code(401);
         echo json_encode([
             'status' => 'error',
@@ -64,7 +80,7 @@ function requireLoginAjax(?string $requiredRole = null): void {
         exit();
     }
 
-    // 3. Reject direct browser navigation.
+    // 3. Require the expected AJAX request header.
     if (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'xmlhttprequest') {
         http_response_code(403);
         echo json_encode([

@@ -2,8 +2,6 @@
 
 namespace Core;
 
-use App\Services\UserSessionService;
-
 class Router {
     protected $routes = [];
     protected $protectedRoutes = [];
@@ -23,6 +21,22 @@ class Router {
         }
 
         return false;
+    }
+
+    public function hasRoute(string $uri, string $method): bool {
+        $method = strtoupper($method);
+
+        foreach ($this->routes as $route) {
+            if ($route['uri'] === $uri && $route['method'] === $method) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function denyAccess(): void {
+        $this->abort(403);
     }
 
     public function add($method, $uri, $controller, $protected = false) {
@@ -64,29 +78,18 @@ class Router {
         $method = strtoupper($method);
         $uriExists = false;
 
-        foreach($this->routes as $route) {
+        foreach ($this->routes as $route) {
             if ($route['uri'] === $uri) {
                 $uriExists = true;
 
                 if ($route['method'] === $method) {
-                    // Check if route is protected
+
+                    // Validate protected route access.
                     if ($route['protected']) {
-                        $isAuthenticated = isset($_SESSION['user_id'], $_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+                        if (!hasValidUserSession()) {
 
-                        $isSessionValid = false;
-
-                        if ($isAuthenticated) {
-                            try {
-                                $sessionService = new UserSessionService();
-                                $isSessionValid = $sessionService->isCurrentValid((int) $_SESSION['user_id']);
-                            } catch (\Throwable $exception) {
-                                error_log('[SESSION VALIDATION ERROR] ' . $exception::class . ': ' . $exception->getMessage());
-                            }
-                        }
-
-                        if (!$isAuthenticated || !$isSessionValid) {
-                            // Remove stale authentication state from invalid sessions.
-                            // Do not destroy the PHP session; preserve CSRF and flash support.
+                            // Remove stale authentication state.
+                            // Preserve the underlying PHP session.
                             unset(
                                 $_SESSION['user_id'],
                                 $_SESSION['logged_in'],
@@ -98,29 +101,31 @@ class Router {
                                 $_SESSION['registration_role'],
                                 $_SESSION['pending_device_transfer']
                             );
-                            // Preserve Messenger destination before redirecting to sign-in.
+
+                            // Preserve Messenger destination before redirecting.
                             preserveMessengerLoginDestination($route['uri'], $method);
 
-                            header("Location: /signin");
-                            exit(); 
+                            header('Location: /signin');
+                            exit();
                         }
                     }
 
+                    // Execute the matched controller.
                     return require base_path($route['controller']);
                 }
             }
         }
 
-        // URI exists, but method did not match
+        // URI exists, but method did not match.
         if ($uriExists) {
             $this->abort(403);
         }
 
-        // URI does not exist at all
+        // URI does not exist at all.
         $this->abort(404);
     }
 
-    protected function abort($code = 404){
+    protected function abort($code = 404) {
         http_response_code($code);
         $errors = [
             401 => [

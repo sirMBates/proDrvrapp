@@ -1,6 +1,10 @@
 <?php
 
-if ($flash = $alert::getMsg('success')) { 
+$pendingSuccess = $alert::peekMsg('success');
+$isGreeting = $pendingSuccess['options']['greet'] ?? false;
+$allowGreeting = $allowDashboardGreeting ?? false;
+
+if ((!$isGreeting || $allowGreeting) && ($flash = $alert::getMsg('success'))) {
         $msg = $flash['message'];
         $greet = $flash['options']['greet'] ?? false;
 ?>

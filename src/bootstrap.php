@@ -96,11 +96,13 @@ return new class {
         require base_path('app/routes/auth.php');
         require base_path('app/routes/public.php');
 
-        // Load only the route map belonging to the authenticated role
+        // Load only the route map belonging to the authenticated role.
         if ($isAuthenticated) {
             routeSwitcher($router, $_SESSION['role'] ?? null);
-        } else {
-            // Discover protected pages without exposing role-specific controllers.
+        }
+
+        // Discover protected pages when no executable route matches.
+        if (!$router->hasRoute($uri, $method)) {
             $discoveryRouter = new \Core\Router();
             $discoveryRouter->setDiscoveryMode(true);
 
@@ -109,7 +111,23 @@ return new class {
             }
 
             if ($discoveryRouter->hasProtectedPage($uri, $method)) {
-                // Preserve Messenger destination before redirecting.
+                if (hasValidUserSession()) {
+                    $router->denyAccess();
+                }
+
+                // Clear stale authentication state while preserving the PHP session.
+                unset(
+                    $_SESSION['user_id'],
+                    $_SESSION['logged_in'],
+                    $_SESSION['first_name'],
+                    $_SESSION['role'],
+                    $_SESSION['user_name'],
+                    $_SESSION['birth_date'],
+                    $_SESSION['registration_pending'],
+                    $_SESSION['registration_role'],
+                    $_SESSION['pending_device_transfer']
+                );
+
                 preserveMessengerLoginDestination($uri, $method);
 
                 header('Location: /signin', true, 302);

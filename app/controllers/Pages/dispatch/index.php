@@ -1,5 +1,5 @@
 <?php
 
-view('dispatch/console.view.php', ['title' => 'Console',]);
+view('dispatch/console.view.php', ['title' => 'Console', 'allowDashboardGreeting' => true]);
 
 ?>

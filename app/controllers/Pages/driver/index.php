@@ -1,5 +1,5 @@
 <?php
 
-view('driver/dashboard.view.php', ['title' => 'Dashboard',]);
+view('driver/dashboard.view.php', ['title' => 'Dashboard', 'allowDashboardGreeting' => true]);
 
 ?>

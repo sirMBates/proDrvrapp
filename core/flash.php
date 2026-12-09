@@ -10,6 +10,10 @@ class Flash {
 		];
 	}
 
+	public static function peekMsg($key) {
+		return $_SESSION['flash'][$key] ?? null;
+	}
+
 	public static function getMsg($key) {
 		if (isset($_SESSION['flash'][$key])) {
 			$flash = $_SESSION['flash'][$key]; // Retrieve message from session

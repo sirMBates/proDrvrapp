@@ -27,3 +27,13 @@
         </div>
     </div>
 </header>
+
+<?php
+$alert = new Core\Flash();
+?>
+
+<div class="prodriver-server-flash">
+    <?php include_once base_path('app/views/partials/shared/flashmessage.php'); ?>
+</div>
+
+<div id="alert-container" class="prodriver-alert-container"></div>
