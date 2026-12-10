@@ -115,14 +115,22 @@ return new class {
                     $router->denyAccess();
                 }
 
-                // Clear stale authentication state while preserving the PHP session.
+                // Preserve pending registration when accessing protected pages.
+                if ($isRegistrationPending) {
+                    header('Location: /register', true, 303);
+                    exit();
+                }
+
+                // Preserve pending device-transfer authorization.
+                if (!hasAuthenticatedIdentity() && !isset($_SESSION['user_id']) && is_array($_SESSION['pending_device_transfer'] ?? null)) {
+                    header('Location: /signin?device_transfer=required', true, 303);
+                    exit();
+                }
+
+                // Clear stale authenticated identity and abandoned workflow state.
+                clearAuthenticationState();
+
                 unset(
-                    $_SESSION['user_id'],
-                    $_SESSION['logged_in'],
-                    $_SESSION['first_name'],
-                    $_SESSION['role'],
-                    $_SESSION['user_name'],
-                    $_SESSION['birth_date'],
                     $_SESSION['registration_pending'],
                     $_SESSION['registration_role'],
                     $_SESSION['pending_device_transfer']

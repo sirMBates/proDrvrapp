@@ -25,10 +25,12 @@ function view($path, $attributes = []) {
     require base_path('app/views/' . $path);
 }
 
-function hasValidUserSession(): bool {
-    $isAuthenticated = isset($_SESSION['user_id'], $_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+function hasAuthenticatedIdentity(): bool {
+    return isset($_SESSION['user_id'], $_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+}
 
-    if (!$isAuthenticated) {
+function hasValidUserSession(): bool {
+    if (!hasAuthenticatedIdentity()) {
         return false;
     }
 
@@ -37,19 +39,24 @@ function hasValidUserSession(): bool {
         return $sessionService->isCurrentValid((int) $_SESSION['user_id']);
     } catch (\Throwable $exception) {
         error_log('[SESSION VALIDATION ERROR] ' . $exception::class . ': ' . $exception->getMessage());
-
         return false;
     }
 }
 
 function clearAuthenticationState(): void {
+    // Remove authenticated and legacy flash messages.
+    \Core\Flash::clearAuthenticatedMessages();
+
+    // Remove authenticated identity and temporary operational state.
     unset(
         $_SESSION['user_id'],
         $_SESSION['logged_in'],
         $_SESSION['first_name'],
         $_SESSION['role'],
         $_SESSION['user_name'],
-        $_SESSION['birth_date']
+        $_SESSION['birth_date'],
+        $_SESSION['timesheet_review'],
+        $_SESSION['signature_required']
     );
 }
 

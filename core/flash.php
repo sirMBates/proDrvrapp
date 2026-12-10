@@ -4,23 +4,60 @@ namespace Core;
 
 class Flash {
 	public static function setMsg($key, $msg, $options = []) {
-		$_SESSION['flash'][$key] = [ // Store message in session
+		$_SESSION['flash'][$key] = [
 			'message' => $msg,
-			'options' => $options
+			'options' => $options,
+			'owner_id' => hasAuthenticatedIdentity() ? (int) $_SESSION['user_id'] : null
 		];
 	}
 
 	public static function peekMsg($key) {
-		return $_SESSION['flash'][$key] ?? null;
+		$flash = $_SESSION['flash'][$key] ?? null;
+
+		if ($flash === null) {
+			return null;
+		}
+
+		// Reject malformed or legacy flash messages.
+		if (!is_array($flash) || !array_key_exists('owner_id', $flash)) {
+			unset($_SESSION['flash'][$key]);
+			return null;
+		}
+
+		// Enforce authenticated message ownership.
+		if ($flash['owner_id'] !== null) {
+			if (!hasAuthenticatedIdentity() || $flash['owner_id'] !== (int) $_SESSION['user_id']) {
+				unset($_SESSION['flash'][$key]);
+				return null;
+			}
+		}
+
+		return $flash;
 	}
 
 	public static function getMsg($key) {
-		if (isset($_SESSION['flash'][$key])) {
-			$flash = $_SESSION['flash'][$key]; // Retrieve message from session
-            unset($_SESSION['flash'][$key]); // Remove after displaying
-			return $flash;
+		$flash = self::peekMsg($key);
+
+		if ($flash === null) {
+			return null;
 		}
-		return null; // Return null if no message is set
+
+		unset($_SESSION['flash'][$key]);
+
+		return $flash;
+	}
+
+	public static function clearAuthenticatedMessages(): void {
+		foreach ($_SESSION['flash'] ?? [] as $key => $flash) {
+			if (!is_array($flash) || !array_key_exists('owner_id', $flash) || $flash['owner_id'] !== null) {
+				unset($_SESSION['flash'][$key]);
+			}
+		}
+
+		if (empty($_SESSION['flash'])) {
+			unset($_SESSION['flash']);
+		}
 	}
 }
+
 ?>

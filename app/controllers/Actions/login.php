@@ -16,26 +16,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['loginAcct'])) {
     exit();
 }
 
-if (isset($_SESSION['user_id']) && ($_SESSION['logged_in'] ?? false) === true) {
-    try {
-        $sessionService = new UserSessionService();
-
-        if ($sessionService->isCurrentValid((int) $_SESSION['user_id'])) {
-            header('Location: /', true, 303);
-            exit();
-        }
-    } catch (\Throwable $exception) {
-        Logger::logException($exception, 'Unable to validate existing login session');
+if (hasAuthenticatedIdentity()) {
+    if (hasValidUserSession()) {
+        header('Location: /', true, 303);
+        exit();
     }
 
     // Never carry stale authentication into a new login attempt.
-    unset(
-        $_SESSION['user_id'],
-        $_SESSION['logged_in'],
-        $_SESSION['first_name'],
-        $_SESSION['role'],
-        $_SESSION['birth_date']
-    );
+    clearAuthenticationState();
 }
 
 $formToken = trim((string) ($_POST['userToken'] ?? ''));

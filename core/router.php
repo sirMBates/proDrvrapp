@@ -88,15 +88,11 @@ class Router {
                     if ($route['protected']) {
                         if (!hasValidUserSession()) {
 
-                            // Remove stale authentication state.
-                            // Preserve the underlying PHP session.
+                            // Clear stale authenticated identity.
+                            clearAuthenticationState();
+
+                            // Remove abandoned authentication workflows.
                             unset(
-                                $_SESSION['user_id'],
-                                $_SESSION['logged_in'],
-                                $_SESSION['first_name'],
-                                $_SESSION['role'],
-                                $_SESSION['user_name'],
-                                $_SESSION['birth_date'],
                                 $_SESSION['registration_pending'],
                                 $_SESSION['registration_role'],
                                 $_SESSION['pending_device_transfer']
@@ -104,7 +100,6 @@ class Router {
 
                             // Preserve Messenger destination before redirecting.
                             preserveMessengerLoginDestination($route['uri'], $method);
-
                             header('Location: /signin');
                             exit();
                         }
