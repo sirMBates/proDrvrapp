@@ -32,8 +32,14 @@ class MailService {
         $resetUrl = 'https://prodriver.local/reset?token=' . urlencode($rawToken);
         $mail->isHTML(true);
         $mail->addAddress($email);
+        $logoPath = base_path('public/dist/images-videos/pro_drvr_logo.png');
+        if (is_file($logoPath) && is_readable($logoPath)) {
+            $mail->addEmbeddedImage($logoPath, 'company_logo');
+        }
+
         $mail->Subject = 'Password Reset';
         $mail->Body = <<<HTML
+        <img src="cid:company_logo" alt="Company Logo" width="150" style="display: block; margin-bottom: 15px;">
         <p>You requested a password reset.</p>
         <p>
             <a href="{$resetUrl}">

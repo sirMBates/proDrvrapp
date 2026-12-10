@@ -263,16 +263,22 @@ class JobOrderImporter {
             $mail->setFrom("noreply@prodriver.local", "Assignments");
             $mail->addAddress($to, $fullName ?: 'Driver');
             $mail->isHTML(true);
+            $logoPath = base_path('public/dist/images-videos/pro_drvr_logo.png');
+            if (is_file($logoPath) && is_readable($logoPath)) {
+                $mail->addEmbeddedImage($logoPath, 'company_logo');
+            }
+
             $mail->CharSet = 'UTF-8';
             $mail->Encoding = 'base64';
             $mail->Subject = "New Job Assignment(s) Ready for Confirmation";
-            $mail->Body = "
+            $mail->Body = <<<HTML
+                <img src="cid:company_logo" alt="Company Logo" width="150" style="display: block; margin-bottom: 15px;">
                 <p>Hi {$fullName},</p>
                 <p>This is to notify you that new job assignment(s) have been added and are now ready for confirmation.</p>
                 <p><strong>Reference:</strong> {$orderRef}</p>
                 <p>Please log in to your driver portal to review and confirm your assignment(s).</p>
                 <p>Regards,<br>Dispatch Team</p>
-            ";
+            HTML;
             $mail->AltBody = "Hi {$fullName},\n\nNew job assignments are ready for confirmation.\nReference: {$orderRef}\nPlease log in to your driver portal to review and confirm.\n\n- Dispatch Team";
             $mail->send();
             $this->logger->info("Notification email sent to {$fullName} ({$to}) for order {$orderRef}");
