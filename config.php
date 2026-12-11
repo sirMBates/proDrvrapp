@@ -28,7 +28,7 @@ if (!$isCli) {
     ini_set('session.gc_maxlifetime', '28800');
 
     session_set_cookie_params([
-        //↓lifetime is set in seconds (1 hr).
+        //↓lifetime is set in seconds.
         'lifetime' => 0,
         //'domain' => 'prodriver.local',
         'path' => '/',

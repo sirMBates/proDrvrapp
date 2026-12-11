@@ -130,7 +130,7 @@ class Router {
 
             403 => [
                 'title' => 'Route Restricted',
-                'message' => 'This route cannot be accessed directly.'
+                'message' => 'This route cannot be accessed.'
             ],
 
             404 => [

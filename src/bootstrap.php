@@ -59,11 +59,22 @@ return new class {
         $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
         $method = $_POST['__method'] ?? $_SERVER['REQUEST_METHOD'];
 
-        // Run script and styles middleware BEFORE routing
-        $GLOBALS['page_scripts'] = ScriptsMiddleware::resolve($uri);
-        $GLOBALS['page_styles'] = StylesMiddleware::resolve($uri, $_SESSION['role'] ?? null);
+        // Validate authenticated identity before middleware and routing.
+        $isAuthenticated = hasValidUserSession();
 
-        $isAuthenticated = isset($_SESSION['user_id'], $_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+        if (!$isAuthenticated && hasAuthenticatedIdentity()) {
+            clearAuthenticationState();
+
+            unset(
+                $_SESSION['registration_pending'],
+                $_SESSION['registration_role'],
+                $_SESSION['pending_device_transfer']
+            );
+        }
+
+        // Resolve middleware using validated authentication state.
+        $GLOBALS['page_scripts'] = ScriptsMiddleware::resolve($uri);
+        $GLOBALS['page_styles'] = StylesMiddleware::resolve($uri, $isAuthenticated ? ($_SESSION['role'] ?? null) : null);
 
         $isRegistrationPending = !$isAuthenticated && isset($_SESSION['user_id']) && ($_SESSION['registration_pending'] ?? false) === true;
 
